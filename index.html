@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="movieXnow - Google Sheets powered responsive movie website." />
+  <title>movieXnow</title>
+  <style>
+    :root {
+      --orange: #ff7a00;
+      --bg: #0b0b0d;
+      --surface: #151519;
+      --surface-2: #202026;
+      --text: #ffffff;
+      --muted: #b7b7c4;
+      --border: rgba(255, 255, 255, 0.12);
+      --danger: #ff3b3b;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.36);
+      --radius: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f7f7fb;
+      --surface: #ffffff;
+      --surface-2: #efeff5;
+      --text: #111114;
+      --muted: #5d5d6a;
+      --border: rgba(0, 0, 0, 0.12);
+      --shadow: 0 18px 50px rgba(16, 16, 24, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: grid;
+      grid-template-columns: auto minmax(220px, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      padding: 12px clamp(12px, 2.4vw, 32px);
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: clamp(20px, 2vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--orange);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(255, 122, 0, 0.32);
+    }
+    .brand strong { color: var(--orange); }
+
+    .search {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      width: min(760px, 100%);
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .search input {
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      padding: 12px 18px;
+    }
+    .search button {
+      border: 0;
+      min-width: 62px;
+      background: var(--orange);
+      color: #fff;
+      cursor: pointer;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      height: 40px;
+      min-width: 40px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 800;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 12px;
+    }
+
+    .page {
+      width: min(1760px, 100%);
+      margin: 0 auto;
+      padding: 16px clamp(10px, 2.4vw, 32px) 34px;
+    }
+
+    .category-bar {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 2px 0 18px;
+      scrollbar-width: thin;
+    }
+    .cat {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 18px;
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .cat.active, .cat:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      color: var(--orange);
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      margin: 0 0 8px;
+    }
+    .section-head h1 {
+      margin: 0;
+      font-size: clamp(26px, 3vw, 44px);
+      letter-spacing: -1px;
+    }
+    .count-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--orange);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 22px 16px;
+    }
+    .video-card {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .video-card:hover { transform: translateY(-3px); background: var(--surface); }
+    .thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 0;
+      background: var(--surface-2);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb::after {
+      content: "▶";
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 122, 0, 0.95);
+      color: #fff;
+      font-size: 13px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+    }
+    .video-title {
+      margin: 10px 4px 4px;
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 900;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .video-cat { margin: 0 4px 10px; color: var(--muted); font-size: 12px; font-weight: 700; }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 28px 0 6px;
+    }
+    .page-btn {
+      min-width: 42px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 900;
+      padding: 0 13px;
+    }
+    .page-btn.active, .page-btn:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .page-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .ellipsis { color: var(--muted); font-weight: 900; padding: 0 2px; }
+
+    .empty-state, .error-state {
+      border: 1px dashed var(--border);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 34px 20px;
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .error-state { border-color: rgba(255, 59, 59, 0.8); color: #ffd4d4; }
+    .empty-state h2, .error-state h2 { color: var(--text); margin: 0 0 10px; }
+    .error-help {
+      display: grid;
+      gap: 6px;
+      text-align: left;
+      width: min(720px, 100%);
+      margin: 16px auto 0;
+      line-height: 1.55;
+    }
+
+    .watch-page { min-height: calc(100vh - 74px); }
+    .back-btn {
+      margin: 2px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .watch-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 24px;
+    }
+    .embed-box {
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .embed-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .embed-placeholder {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+    }
+    .watch-title {
+      margin: 18px 0 10px;
+      font-size: clamp(24px, 3vw, 42px);
+      line-height: 1.15;
+      letter-spacing: -0.8px;
+    }
+    .watch-category {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: var(--orange);
+      font-weight: 900;
+      background: var(--surface);
+    }
+    .watch-desc { color: var(--muted); line-height: 1.7; margin-top: 12px; }
+    .side-panel {
+      align-self: start;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 14px;
+    }
+    .related-list { display: grid; gap: 8px; }
+    .related-item {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .related-item:hover { background: var(--surface-2); }
+    .related-item img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+    .related-item h4 { margin: 0; font-size: 13px; line-height: 1.35; }
+
+    .sponsor-section {
+      width: min(1760px, 100%);
+      margin: 0 auto;
+      padding: 12px clamp(10px, 2.4vw, 32px) 20px;
+    }
+    .sponsor-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .sponsor-card p { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .sponsor-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sponsor-links a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 13px;
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .sponsor-links a:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .footer { border-top: 1px solid var(--border); padding: 20px; text-align: center; color: var(--muted); font-weight: 700; }
+
+    @media (min-width: 1500px) { .video-grid { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 1150px) and (max-width: 1499px) { .video-grid { grid-template-columns: repeat(5, 1fr); } }
+    @media (min-width: 850px) and (max-width: 1149px) { .video-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 980px) {
+      .topbar { grid-template-columns: auto 1fr auto; gap: 8px; }
+      .brand { font-size: 21px; }
+      .brand-icon { width: 38px; height: 38px; border-radius: 10px; }
+      .search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+      .watch-layout { grid-template-columns: 1fr; }
+      .side-panel { display: none; }
+      .video-grid { grid-template-columns: 1fr; gap: 18px; }
+      .video-card { padding: 0; background: transparent; }
+      .thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; }
+      .video-title { font-size: 16px; margin: 10px 4px 4px; }
+      .video-cat { font-size: 13px; }
+      .page { padding-left: 8px; padding-right: 8px; }
+      .section-head { padding: 0 4px; }
+      .category-bar { padding-left: 4px; padding-right: 4px; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 10px 8px; }
+      .brand span:last-child { display: inline; }
+      .brand { font-size: 19px; }
+      .icon-btn { min-width: 38px; height: 38px; padding: 0 10px; }
+      .cat { padding: 9px 14px; }
+      .video-grid { gap: 18px; }
+      .thumb { border-radius: 12px; }
+      .sponsor-section { padding-left: 8px; padding-right: 8px; }
+      .section-head { align-items: center; }
+      .count-pill { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>This website requires JavaScript to work.</noscript>
+
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="movieXnow home">
+      <span class="brand-icon">▶</span>
+      <span>movie<strong>X</strong>now</span>
+    </a>
+    <form id="searchForm" class="search" role="search">
+      <input id="searchInput" type="search" placeholder="Search movies..." autocomplete="off" aria-label="Search movies" />
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
+    <div class="header-actions">
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch light or dark mode">☀️</button>
+    </div>
+  </header>
+
+  <main id="homePage" class="page">
+    <nav class="category-bar" aria-label="Movie categories">
+      <button class="cat active" type="button" data-category="All">All</button>
+      <button class="cat" type="button" data-category="Sri Lanka">Sri Lanka</button>
+      <button class="cat" type="button" data-category="India">India</button>
+      <button class="cat" type="button" data-category="18+">18+</button>
+      <button class="cat" type="button" data-category="new">new</button>
+    </nav>
+
+    <section class="section-head">
+      <div>
+        <p class="eyebrow">New Releases / Latest Videos</p>
+        <h1 id="gridTitle">Latest Videos</h1>
+      </div>
+      <span id="videoCount" class="count-pill">Loading...</span>
+    </section>
+
+    <section id="loadingState" class="empty-state">
+      <h2>Loading movies...</h2>
+      <p>Reading movie list from Google Sheet.</p>
+    </section>
+    <section id="errorState" class="error-state hidden">
+      <h2>Movies could not be loaded</h2>
+      <p id="errorText"></p>
+      <div class="error-help">
+        <div>1. In Google Sheets, open File → Share → Publish to web.</div>
+        <div>2. Select Sheet1 or Entire document.</div>
+        <div>3. Select Comma-separated values (.csv), not Web page.</div>
+        <div>4. Click Published, then wait 1–5 minutes and refresh this site.</div>
+      </div>
+    </section>
+    <section id="videoGrid" class="video-grid" aria-live="polite"></section>
+    <section id="emptyState" class="empty-state hidden">
+      <h2>No videos found</h2>
+      <p>Add movies to your Google Sheet or try another search/category.</p>
+    </section>
+    <nav id="pagination" class="pagination" aria-label="Video pages"></nav>
+  </main>
+
+  <section id="watchPage" class="page watch-page hidden">
+    <button id="backBtn" class="back-btn" type="button">← Back to movies</button>
+    <div class="watch-layout">
+      <article>
+        <div id="embedBox" class="embed-box"></div>
+        <h1 id="watchTitle" class="watch-title"></h1>
+        <span id="watchCategory" class="watch-category"></span>
+        <p id="watchDesc" class="watch-desc"></p>
+      </article>
+      <aside class="side-panel">
+        <h3>Latest Videos</h3>
+        <div id="relatedList" class="related-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="sponsor-section" aria-label="Sponsored links">
+    <div class="sponsor-card">
+      <p>Sponsored links</p>
+      <div class="sponsor-links" id="sponsorLinks"></div>
+    </div>
+  </section>
+
+  <footer class="footer">copyright by video.me</footer>
+
+  <script>
+    // Google Sheet CSV database.
+    // Required columns: title, category, thumbnail, embed, description
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRbfQ5R7JAq0htskyw9J5hhhlbfXj4MKRI1RRWD8UjD5KklQEkF38HRuQlvbV89i3fEfYIrKcbt5U1d/pub?gid=0&single=true&output=csv";
+    const THEME_KEY = "moviexnow.theme";
+    const PER_PAGE = 10;
+    const fallbackThumb = svgThumb("movieXnow", "#ff7a00", "#111111");
+    const sponsorItems = [
+      ["New Movie", "https://omg10.com/4/10443158"],
+      ["18+", "https://omg10.com/4/10443155"],
+      ["Trending", "https://omg10.com/4/10443312"],
+      ["Bollywood", "https://omg10.com/4/10447395"],
+      ["Hollywood", "https://omg10.com/4/11259619"],
+      ["TV Serials", "https://omg10.com/4/10443175"],
+      ["Drama", "https://omg10.com/4/10443158"],
+      ["Tamil Movies", "https://omg10.com/4/10447395"]
+    ];
+
+    let videos = [];
+    let currentCategory = "All";
+    let currentQuery = "";
+    let currentPage = 1;
+    const $ = (id) => document.getElementById(id);
+
+    init();
+
+    function init() {
+      document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) || "dark";
+      updateThemeButton();
+      renderSponsorLinks();
+      bindEvents();
+      loadMovies();
+    }
+
+    function bindEvents() {
+      $("searchForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        currentQuery = $("searchInput").value.trim().toLowerCase();
+        currentPage = 1;
+        renderGrid();
+      });
+      $("searchInput").addEventListener("input", () => {
+        currentQuery = $("searchInput").value.trim().toLowerCase();
+        currentPage = 1;
+        renderGrid();
+      });
+      document.querySelectorAll(".cat").forEach((button) => {
+        button.addEventListener("click", () => setCategory(button.dataset.category));
+      });
+      $("themeToggle").addEventListener("click", toggleTheme);
+      $("backBtn").addEventListener("click", showHome);
+    }
+
+    async function loadMovies() {
+      showLoading();
+      try {
+        const csvText = await loadCsvWithFallbacks();
+        const rows = csvToObjects(csvText);
+        videos = rows
+          .map((row, index) => normalizeVideo(row, index))
+          .filter((video) => video.title && video.embed);
+        $("loadingState").classList.add("hidden");
+        currentPage = 1;
+        renderGrid();
+      } catch (err) {
+        showSheetError(err.message || String(err));
+      }
+    }
+
+    function showLoading() {
+      $("loadingState").classList.remove("hidden");
+      $("errorState").classList.add("hidden");
+      $("emptyState").classList.add("hidden");
+      $("videoGrid").innerHTML = "";
+      $("pagination").innerHTML = "";
+      $("videoCount").textContent = "Loading...";
+    }
+
+    async function loadCsvWithFallbacks() {
+      const urls = [
+        SHEET_CSV_URL + "&cachebust=" + Date.now(),
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(SHEET_CSV_URL + "&cachebust=" + Date.now()),
+        "https://corsproxy.io/?" + encodeURIComponent(SHEET_CSV_URL + "&cachebust=" + Date.now())
+      ];
+
+      const errors = [];
+      for (const url of urls) {
+        try {
+          const response = await fetch(url, { method: "GET", cache: "no-store", redirect: "follow" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const text = await response.text();
+          if (!text || !text.trim()) throw new Error("empty response");
+          if (/^\s*<!doctype html|^\s*<html/i.test(text)) throw new Error("received HTML instead of CSV");
+          if (!/title/i.test(text) || !/category/i.test(text)) throw new Error("CSV headers not found");
+          return text;
+        } catch (error) {
+          errors.push(error.message || String(error));
+        }
+      }
+      throw new Error(errors.join(" | "));
+    }
+
+    function showSheetError(message) {
+      $("loadingState").classList.add("hidden");
+      $("errorState").classList.remove("hidden");
+      $("errorText").textContent = "The Google Sheet data could not be loaded. Error: " + message;
+      $("videoCount").textContent = "0 videos";
+    }
+
+    function csvToObjects(csvText) {
+      const rows = parseCsv(csvText).filter((row) => row.some((cell) => clean(cell) !== ""));
+      if (!rows.length) return [];
+      const headers = rows.shift().map(normalizeHeader);
+      return rows.map((row) => {
+        const obj = {};
+        headers.forEach((header, index) => { obj[header] = clean(row[index]); });
+        return obj;
+      });
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      for (let index = 0; index < text.length; index++) {
+        const char = text[index];
+        const next = text[index + 1];
+        if (char === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            index++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === "," && !inQuotes) {
+          row.push(cell);
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+          if (char === "\r" && next === "\n") index++;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      row.push(cell);
+      rows.push(row);
+      return rows;
+    }
+
+    function normalizeHeader(value) {
+      return clean(value).toLowerCase().replace(/[^a-z0-9+]/g, "");
+    }
+
+    function normalizeVideo(row, index) {
+      const title = clean(row.title || row.name || row.movie || row.moviename);
+      const rawCategory = clean(row.category || row.cat || row.label || "new");
+      return {
+        id: "sheet-" + index,
+        title,
+        category: normalizeCategory(rawCategory),
+        thumbnail: clean(row.thumbnail || row.thumb || row.image || row.poster) || fallbackThumb,
+        embed: clean(row.embed || row.video || row.link || row.url || row.iframe),
+        description: clean(row.description || row.desc || row.about)
+      };
+    }
+
+    function normalizeCategory(value) {
+      const text = clean(value).toLowerCase();
+      if (text.includes("sri") || text.includes("lanka")) return "Sri Lanka";
+      if (text.includes("india")) return "India";
+      if (text.includes("18")) return "18+";
+      if (text.includes("new") || text.includes("latest")) return "new";
+      return value || "new";
+    }
+
+    function clean(value) { return String(value ?? "").trim(); }
+
+    function setCategory(category) {
+      currentCategory = category;
+      currentPage = 1;
+      document.querySelectorAll(".cat").forEach((button) => {
+        button.classList.toggle("active", button.dataset.category === category);
+      });
+      renderGrid();
+    }
+
+    function filteredVideos() {
+      return videos
+        .filter((video) => currentCategory === "All" || video.category === currentCategory)
+        .filter((video) => {
+          if (!currentQuery) return true;
+          return [video.title, video.category, video.description].join(" ").toLowerCase().includes(currentQuery);
+        });
+    }
+
+    function renderGrid() {
+      const list = filteredVideos();
+      const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const pageList = list.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+      $("gridTitle").textContent = currentQuery ? "Search: " + $("searchInput").value : (currentCategory === "All" ? "Latest Videos" : currentCategory);
+      $("videoCount").textContent = list.length + (list.length === 1 ? " video" : " videos");
+      $("videoGrid").innerHTML = "";
+      $("emptyState").classList.toggle("hidden", list.length > 0);
+
+      pageList.forEach((video) => {
+        const card = document.createElement("button");
+        card.className = "video-card";
+        card.type = "button";
+
+        const thumb = document.createElement("div");
+        thumb.className = "thumb";
+        const img = document.createElement("img");
+        img.src = video.thumbnail || fallbackThumb;
+        img.alt = video.title + " thumbnail";
+        img.loading = "lazy";
+        img.onerror = function() { this.onerror = null; this.src = fallbackThumb; };
+        thumb.appendChild(img);
+
+        const title = document.createElement("h3");
+        title.className = "video-title";
+        title.textContent = video.title;
+
+        const category = document.createElement("p");
+        category.className = "video-cat";
+        category.textContent = video.category;
+
+        card.appendChild(thumb);
+        card.appendChild(title);
+        card.appendChild(category);
+        card.addEventListener("click", () => openVideo(video.id));
+        $("videoGrid").appendChild(card);
+      });
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+      const nav = $("pagination");
+      nav.innerHTML = "";
+      if (totalPages <= 1) return;
+      addPageButton("Prev", Math.max(1, currentPage - 1), currentPage === 1);
+      pagesToShow(totalPages, currentPage).forEach((page) => {
+        if (page === "...") {
+          const span = document.createElement("span");
+          span.className = "ellipsis";
+          span.textContent = "...";
+          nav.appendChild(span);
+        } else {
+          addPageButton(String(page), page, false, page === currentPage);
+        }
+      });
+      addPageButton("Next", Math.min(totalPages, currentPage + 1), currentPage === totalPages);
+    }
+
+    function addPageButton(label, page, disabled = false, active = false) {
+      const button = document.createElement("button");
+      button.className = "page-btn" + (active ? " active" : "");
+      button.type = "button";
+      button.textContent = label;
+      button.disabled = disabled;
+      button.addEventListener("click", () => {
+        currentPage = page;
+        renderGrid();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      $("pagination").appendChild(button);
+    }
+
+    function pagesToShow(total, current) {
+      if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+      const pages = [1];
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      if (start > 2) pages.push("...");
+      for (let page = start; page <= end; page++) pages.push(page);
+      if (end < total - 1) pages.push("...");
+      pages.push(total);
+      return pages;
+    }
+
+    function openVideo(id) {
+      const video = videos.find((item) => item.id === id);
+      if (!video) return;
+      $("homePage").classList.add("hidden");
+      $("watchPage").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("watchTitle").textContent = video.title;
+      $("watchCategory").textContent = video.category;
+      $("watchDesc").textContent = video.description || "No description added.";
+      renderEmbed(video.embed);
+      renderRelated(id);
+    }
+
+    function showHome() {
+      $("watchPage").classList.add("hidden");
+      $("homePage").classList.remove("hidden");
+      $("embedBox").innerHTML = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderEmbed(input) {
+      const src = extractEmbedSrc(input);
+      if (!src) {
+        $("embedBox").innerHTML = '<div class="embed-placeholder">Invalid embed link. Add a valid embed URL or iframe code.</div>';
+        return;
+      }
+      $("embedBox").innerHTML = '<iframe src="' + escapeAttr(src) + '" allowfullscreen scrolling="no" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe>';
+    }
+
+    function extractEmbedSrc(input = "") {
+      const value = clean(input);
+      if (!value) return "";
+      const iframeSrc = value.match(/src=["']([^"']+)["']/i);
+      if (iframeSrc && iframeSrc[1]) return iframeSrc[1];
+      return value;
+    }
+
+    function renderRelated(currentId) {
+      const related = videos.filter((video) => video.id !== currentId).slice(0, 8);
+      $("relatedList").innerHTML = "";
+      related.forEach((video) => {
+        const item = document.createElement("button");
+        item.className = "related-item";
+        item.type = "button";
+        const img = document.createElement("img");
+        img.src = video.thumbnail || fallbackThumb;
+        img.alt = video.title + " thumbnail";
+        img.onerror = function() { this.onerror = null; this.src = fallbackThumb; };
+        const h4 = document.createElement("h4");
+        h4.textContent = video.title;
+        item.appendChild(img);
+        item.appendChild(h4);
+        item.addEventListener("click", () => openVideo(video.id));
+        $("relatedList").appendChild(item);
+      });
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(THEME_KEY, next);
+      updateThemeButton();
+    }
+    function updateThemeButton() { $("themeToggle").textContent = document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙"; }
+
+    function renderSponsorLinks() {
+      const wrap = $("sponsorLinks");
+      sponsorItems.forEach(([label, url]) => {
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener sponsored";
+        a.textContent = label;
+        wrap.appendChild(a);
+      });
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+    function escapeAttr(value = "") { return escapeHtml(value).replaceAll("`", "&#096;"); }
+
+    function svgThumb(text, color, bg) {
+      const safeText = String(text).replace(/[<>&]/g, "").slice(0, 30);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1280' height='720' viewBox='0 0 1280 720'>
+        <defs><linearGradient id='g' x1='0' x2='1'><stop stop-color='${bg}'/><stop offset='1' stop-color='#000'/></linearGradient></defs>
+        <rect width='1280' height='720' fill='url(#g)'/>
+        <circle cx='640' cy='340' r='112' fill='${color}' opacity='.96'/>
+        <polygon points='615,280 615,400 720,340' fill='white'/>
+        <text x='640' y='555' text-anchor='middle' fill='white' font-family='Arial, sans-serif' font-size='62' font-weight='900'>${safeText}</text>
+        <text x='640' y='620' text-anchor='middle' fill='${color}' font-family='Arial, sans-serif' font-size='34' font-weight='900'>movieXnow</text>
+      </svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+  </script>
+</body>
+</html>
